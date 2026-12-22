@@ -1,5 +1,15 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI, status, HTTPException, Header, Depends
 from pydantic import BaseModel
+
+API_TOKEN = "123"
+
+def commom_api_token(api_token: str):
+    if api_token != API_TOKEN:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Token inválido"
+        )
+    return {"api_token": api_token}
 
 app = FastAPI(
     title="API da aula 2",
@@ -14,6 +24,7 @@ app = FastAPI(
         "name": "Apache 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0.html",
     },
+    dependencies=[Depends(commom_api_token)]
 )
 
 class Numeros(BaseModel):
@@ -35,7 +46,8 @@ def read_root():
          description="Realiza a soma dedois números inteiros passados como parâmetros na URL",
          tags= ["Operações Matemáticas"],
          status_code=status.HTTP_200_OK,
-         deprecated=True)
+         deprecated=True,
+        )
 def soma(numero1: int, numero2: int):
     total = numero1 + numero2
     return {"resultado": total}
@@ -45,7 +57,8 @@ def soma(numero1: int, numero2: int):
          summary="Soma de dois números (query parameters)",
          description="Realiza a soma de dois números inteiros passados como query parameters",
          tags=["Operações Matemáticas"],
-         status_code=status.HTTP_200_OK)
+         status_code=status.HTTP_200_OK,
+         )
 def soma_formato2(numero1: int, numero2: int) -> Resultado:
     total = numero1 + numero2
     return {"resultado": total}
@@ -56,9 +69,22 @@ def soma_formato2(numero1: int, numero2: int) -> Resultado:
           summary="Soma de dois números (corpo da requisição)",
           description="Realiza a soma de dois números inteiros passados no corpo da requisição",
           tags=["Operações Matemáticas"],
-          status_code=status.HTTP_200_OK)
+          status_code=status.HTTP_200_OK,
+          )
 def soma_formato3(numeros: Numeros):
+    
     total = numeros.numero1 + numeros.numero2
     return {"resultado": total}
 
+@app.post("/divisao",
+          response_model=Resultado,
+          summary="Divisão de dois números",
+          description="Realiza a divisão de dois números inteiros passados no corpo da requisição",
+          tags=["Operações Matemáticas"],
+          status_code=status.HTTP_200_OK,
+          )
+def divisao(numeros: Numeros):
+    if numeros.numero2 == 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Divisão por zero não é permitida")
+    return {"resultado": numeros.numero1 / numeros.numero2}
 

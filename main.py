@@ -1,14 +1,29 @@
 from fastapi import FastAPI, status, HTTPException, Header, Depends
 from pydantic import BaseModel
+from enum import Enum
+import logging
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logger = logging.getLogger("fastapi")
+
+logger.info("Mensagem inoformativa")
+logger.error("Mensagem de erro")
+logger.warning("Mensagem de aviso")
+logger.critical("Mensagem crítica")
 
 API_TOKEN = "123"
 
 def commom_api_token(api_token: str):
+    
+    logger.info(f"Verificando token de autenticação: {api_token}")
+    
     if api_token != API_TOKEN:
+        logger.error(f"Token inválido: {api_token}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, 
             detail="Token inválido"
         )
+    logger.info(f"Token válido: {api_token}")
     return {"api_token": api_token}
 
 app = FastAPI(
@@ -34,6 +49,12 @@ class Numeros(BaseModel):
 class Resultado(BaseModel):
     resultado: int
     
+class TipoOperacao(str, Enum):
+    soma = "soma"
+    divisao = "divisao"
+    multiplicacao = "multiplicacao"
+    subtracao = "subtracao"
+    
 
 @app.get("/teste")
 def read_root():
@@ -49,7 +70,9 @@ def read_root():
          deprecated=True,
         )
 def soma(numero1: int, numero2: int):
+    logger.info(f"Somando {numero1} + {numero2}")
     total = numero1 + numero2
+    logger.info(f"Resultado da soma: {total}")
     return {"resultado": total}
 
 #soma - formato 2 (query parameters)
@@ -60,7 +83,9 @@ def soma(numero1: int, numero2: int):
          status_code=status.HTTP_200_OK,
          )
 def soma_formato2(numero1: int, numero2: int) -> Resultado:
+    logger.info(f"Somando {numero1} + {numero2}")
     total = numero1 + numero2
+    logger.info(f"Resultado da soma: {total}")
     return {"resultado": total}
 
 #soma - formato 3 - Passando o número 1 e 2 no corpo da requisição
@@ -72,11 +97,12 @@ def soma_formato2(numero1: int, numero2: int) -> Resultado:
           status_code=status.HTTP_200_OK,
           )
 def soma_formato3(numeros: Numeros):
-    
+    logger.info(f"Somando {numeros.numero1} + {numeros.numero2}")
     total = numeros.numero1 + numeros.numero2
+    logger.info(f"Resultado da soma: {total}")
     return {"resultado": total}
 
-@app.post("/divisao",
+@app.post("/divisao/v1",
           response_model=Resultado,
           summary="Divisão de dois números",
           description="Realiza a divisão de dois números inteiros passados no corpo da requisição",
@@ -84,7 +110,39 @@ def soma_formato3(numeros: Numeros):
           status_code=status.HTTP_200_OK,
           )
 def divisao(numeros: Numeros):
+    logger.info(f"Dividindo {numeros.numero1} / {numeros.numero2}")
     if numeros.numero2 == 0:
+        logger.error("Tentativa de divisão por zero")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Divisão por zero não é permitida")
+    logger.info(f"Resultado da divisão: {numeros.numero1 / numeros.numero2}")
     return {"resultado": numeros.numero1 / numeros.numero2}
+
+@app.post("/operacao_matematica/v1", 
+            response_model=Resultado,
+            summary="Operação matemática entre dois números",
+            description="Realiza a operação matemática entre dois números inteiros passados no corpo da requisição",
+            tags=["Operações Matemáticas"],
+            status_code=status.HTTP_200_OK,
+            )
+def operacao_matematica(numeros: Numeros, operacao: TipoOperacao):
+    logger.info(f"Realizando operação {operacao} entre {numeros.numero1} e {numeros.numero2}")
+    
+    if operacao == TipoOperacao.soma:
+        resultado = numeros.numero1 + numeros.numero2
+        logger.info(f"Resultado da soma: {resultado}")
+    
+    elif operacao == TipoOperacao.divisao:
+        resultado = numeros.numero1 / numeros.numero2
+        logger.info(f"Resultado da divisão: {resultado}")
+    
+    elif operacao == TipoOperacao.multiplicacao:
+        resultado = numeros.numero1 * numeros.numero2
+        logger.info(f"Resultado da multiplicação: {resultado}")
+    
+    elif operacao == TipoOperacao.subtracao:
+        resultado = numeros.numero1 - numeros.numero2
+        logger.info(f"Resultado da subtração: {resultado}")
+    
+    logger.info(f"Resultado final da operação: {resultado}")
+    return {"resultado": resultado}
 

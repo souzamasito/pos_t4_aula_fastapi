@@ -9,6 +9,9 @@ dependencies = [
     "groq>=1.7.0",
 ]
 
+[tool.fastapi]
+entrypoint = "app.main:app"
+
 [dependency-groups]
 dev = [
     "ruff>=0.17.8",
